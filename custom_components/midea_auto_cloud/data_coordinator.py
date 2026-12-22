@@ -11,6 +11,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 
 from .core.device import MiedaDevice
 from .core.logger import MideaLogger
@@ -732,6 +733,19 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
         # Push a fresh snapshot so the optimistic value lands in coordinator.data
         # (entities read coordinator.data.attributes, which is now a copy).
         self.async_set_updated_data(self._snapshot())
+
+    async def async_record_filter_cleaning(self) -> None:
+        """Record manual maintenance, then refresh the optional filter score."""
+        if not hasattr(self._cloud, "record_filter_cleaning"):
+            raise HomeAssistantError("Filter cleaning records require Meiju")
+
+        day = dt_util.now().strftime("%Y%m%d")
+        try:
+            await self._cloud.record_filter_cleaning(self._device_id, self.device.sn, day)
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+        self._last_cloud_poll.pop("filter_score", None)
+        await self.async_request_refresh()
 
     async def async_send_command(self, cmd_type: int, cmd_body: str) -> None:
         """Send a command to the device."""

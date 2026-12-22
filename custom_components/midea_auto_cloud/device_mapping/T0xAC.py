@@ -2011,6 +2011,13 @@ DEVICE_MAPPING = {
                     "state_class": SensorStateClass.TOTAL_INCREASING
                 }
             },
+            Platform.BUTTON: {
+                "record_filter_cleaning": {
+                    "command": "record_filter_cleaning",
+                    "enabled_by_default": False,
+                    "icon": "mdi:air-filter",
+                },
+            },
             Platform.SWITCH: {
                 "power": {
                     "device_class": SwitchDeviceClass.SWITCH,

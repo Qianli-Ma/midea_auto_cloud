@@ -177,6 +177,9 @@
   },
   "entity": {
     "button": {
+      "record_filter_cleaning": {
+        "name": "记录今天已清洗滤网"
+      },
       "light_off": {
         "name": "关闭灯光"
       },

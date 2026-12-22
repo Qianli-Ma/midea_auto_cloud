@@ -45,6 +45,8 @@ class MideaButtonEntity(MideaEntity, ButtonEntity):
             config=config,
         )
 
+        self._attr_entity_registry_enabled_default = config.get("enabled_by_default", True)
+
     async def async_press(self) -> None:
         """Handle the button press."""
         # 从配置中获取要执行的命令或操作
@@ -76,6 +78,9 @@ class MideaButtonEntity(MideaEntity, ButtonEntity):
         """Execute a special command."""
         # 这里可以处理特殊的命令类型
         # 例如：重启、重置、测试等
+        if command == "record_filter_cleaning":
+            await self.coordinator.async_record_filter_cleaning()
+            return
         if command == "reset" or command == "restart":
             # 可以在这里实现重置或重启逻辑
             MideaLogger.debug(f"Executing {command} command for button {self._entity_key}")

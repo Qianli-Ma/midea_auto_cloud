@@ -177,6 +177,9 @@
   },
   "entity": {
     "button": {
+      "record_filter_cleaning": {
+        "name": "Record filter cleaned today"
+      },
       "light_off": {
         "name": "Light off"
       },

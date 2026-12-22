@@ -700,6 +700,29 @@ class MeijuCloud(MideaCloud):
                 traceback.print_exc()
         return None
 
+    async def record_filter_cleaning(self, appliance_id: int, sn: str, day: str) -> None:
+        """Record a filter washed today, including its first maintenance entry."""
+        device = {"deviceId": int(appliance_id), "deviceSn": sn}
+
+        async def recorded_today() -> bool:
+            records = await self._jykt_api_request(
+                "/jykt/rac-air/filter/queryCleanRecords",
+                {**device, "queryCleanRecords": False},
+            )
+            if not isinstance(records, list):
+                raise ValueError("Could not read Meiju filter cleaning history")
+            return any(record["cleanDate"] == day for record in records)
+
+        if await recorded_today():
+            return
+        await self._jykt_api_request(
+            "/jykt/rac-air/filter/addCleanRecord",
+            {**device, "dateDesc": "两周内", "source": 0, "day": day},
+        )
+        # The write endpoint need not return a payload. Verify the dated entry.
+        if not await recorded_today():
+            raise ValueError("Meiju did not confirm today's filter cleaning")
+
     async def query_electricity(
         self,
         appliance_id: int,
