@@ -3975,6 +3975,9 @@
       }
     },
     "switch": {
+      "airoptimization": {
+        "name": "一键优化"
+      },
       "efficient": {
         "name": "低耗保温"
       },

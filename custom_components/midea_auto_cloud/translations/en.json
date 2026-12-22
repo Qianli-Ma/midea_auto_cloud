@@ -3633,6 +3633,9 @@
       }
     },
     "switch": {
+      "airoptimization": {
+        "name": "One-touch optimization"
+      },
       "efficient": {
         "name": "Low Power Insulation"
       },

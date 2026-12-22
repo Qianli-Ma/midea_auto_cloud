@@ -6,6 +6,7 @@ from ..const import CONCENTRATION_PARTS_PER_MILLION, CONCENTRATION_MICROGRAMS_PE
 from homeassistant.components.sensor import SensorStateClass, SensorDeviceClass
 # from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.switch import SwitchDeviceClass
+from homeassistant.exceptions import HomeAssistantError
 
 # screen_display: Lua T_0000_AC_10006481 treats any non-nil value as LED toggle;
 # state is reported on screen_display_now (on/off).
@@ -14,6 +15,38 @@ _SCREEN_DISPLAY_SWITCH = {
     "translation_key": "display_on_off",
     "state_attribute": "screen_display_now",
 }
+
+
+def _colmo_airoptimization(attributes, turn_on):
+    """Use the optimization settings saved in Meiju."""
+    if not turn_on:
+        return {"self_clean": "off"}
+    if attributes["power"] != "on" or attributes["mode"] not in ("cool", "heat", "dryconstant"):
+        raise HomeAssistantError("Enable optimization in cooling, heating or humidity control mode")
+    command = {
+        "total_time_switch": 0,
+        "inner_purifier": "on",
+        "new_wind_machine": "on",
+        "fresh_air_mode": 4,
+        "wind_straight": "off",
+        "wind_swing_lr": "off",
+        "wind_avoid": "off",
+        "no_wind_sense": "off",
+        "energy_save": "off",
+        "nobody_energy_save": "off",
+        "cool_hot_sense": "off",
+        "wind_swing_ud": "off",
+        "comfort_sleep": "off",
+        "strong_wind": "off",
+        "female_care": 0,
+        "up_down_wind_direction": 0,
+        "left_right_wind_direction": 0,
+        "self_clean": "off",
+    }
+    if attributes["humidity_enabling"] == 1 and attributes["mode"] == "heat":
+        command["auto_humi"] = "on"
+    return command
+
 
 DEVICE_MAPPING = {
     "default": {
@@ -2014,6 +2047,12 @@ DEVICE_MAPPING = {
             Platform.SWITCH: {
                 "power": {
                     "device_class": SwitchDeviceClass.SWITCH,
+                },
+                "airoptimization": {
+                    "device_class": SwitchDeviceClass.SWITCH,
+                    "command": _colmo_airoptimization,
+                    "include_current": ["buzzer_control"],
+                    "condition": {"eq": ["airoptimization_unsupport", 0]},
                 },
                 "follow_body_sense": {
                     "device_class": SwitchDeviceClass.SWITCH,
