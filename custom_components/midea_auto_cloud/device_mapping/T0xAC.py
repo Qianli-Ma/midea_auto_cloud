@@ -1928,7 +1928,7 @@ DEVICE_MAPPING = {
     # Colmo Turing Central AC indoor units, different cooling capacity models share the same config.
     ("22396961", "22396963", "22396965", "22396969", "22396973","22397057","22397059","22397061","22397063","22397065","22397067"): {
         "rationale": ["off", "on"],
-        "queries": [{}, {"query_type":"run_status"}],
+        "queries": [{}, {"query_type": "run_status"}, {"query_type": "out_run_status"}],
         "calculate": {
             "get": [
                 {
@@ -1995,6 +1995,11 @@ DEVICE_MAPPING = {
                     "unit_of_measurement": UnitOfTemperature.CELSIUS,
                     "state_class": SensorStateClass.MEASUREMENT
                 },
+                "outdoor_temperature": {
+                    "device_class": SensorDeviceClass.TEMPERATURE,
+                    "unit_of_measurement": UnitOfTemperature.CELSIUS,
+                    "state_class": SensorStateClass.MEASUREMENT,
+                },
                 "indoor_humidity": {
                     "device_class": SensorDeviceClass.HUMIDITY,
                     "unit_of_measurement": "%",
@@ -2014,6 +2019,12 @@ DEVICE_MAPPING = {
             Platform.SWITCH: {
                 "power": {
                     "device_class": SwitchDeviceClass.SWITCH,
+                },
+                # The Meiju plugin uses an independent command when single_control is 1.
+                "self_clean": {
+                    "device_class": SwitchDeviceClass.SWITCH,
+                    "condition": {"eq": ["single_control", 1]},
+                    "include_current": ["buzzer_control"],
                 },
                 "follow_body_sense": {
                     "device_class": SwitchDeviceClass.SWITCH,
