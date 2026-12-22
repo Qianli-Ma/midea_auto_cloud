@@ -1929,6 +1929,7 @@ DEVICE_MAPPING = {
     ("22396961", "22396963", "22396965", "22396969", "22396973","22397057","22397059","22397061","22397063","22397065","22397067"): {
         "rationale": ["off", "on"],
         "queries": [{}, {"query_type":"run_status"}],
+        "cloud_queries": {"filter_score": {"interval": 3600}},
         "calculate": {
             "get": [
                 {
@@ -1999,6 +2000,10 @@ DEVICE_MAPPING = {
                     "device_class": SensorDeviceClass.HUMIDITY,
                     "unit_of_measurement": "%",
                     "state_class": SensorStateClass.MEASUREMENT
+                },
+                "filter_score": {
+                    "state_class": SensorStateClass.MEASUREMENT,
+                    "icon": "mdi:air-filter",
                 },
                 "wind_speed_real": {
                     "device_class": SensorDeviceClass.WIND_SPEED,
