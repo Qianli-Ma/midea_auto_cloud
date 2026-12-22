@@ -15,6 +15,29 @@ _SCREEN_DISPLAY_SWITCH = {
     "state_attribute": "screen_display_now",
 }
 
+def _colmo_optimization_settings(attributes, key, value):
+    """Meiju saves the three preset values together without activating the preset."""
+    command = {
+        "airoptimization_temperature": attributes["airoptimization_temperature"],
+        "airoptimization_speed": attributes["airoptimization_speed"],
+        "airoptimization_humidity": attributes["airoptimization_humidity"],
+        "buzzer_control": attributes["buzzer_control"],
+    }
+    command[key] = value
+    if attributes["single_control"] == 0 and attributes["comfort_sleep"] == "on":
+        command["comfort_sleep_curve"] = attributes["comfort_sleep_curve"]
+    return command
+
+
+def _colmo_optimization_temperature(attributes, value):
+    return _colmo_optimization_settings(attributes, "airoptimization_temperature", value)
+
+
+def _colmo_optimization_speed(attributes, value):
+    speed = 102 if value == 0 else int(value)
+    return _colmo_optimization_settings(attributes, "airoptimization_speed", speed)
+
+
 DEVICE_MAPPING = {
     "default": {
         "rationale": ["off", "on"],
@@ -1985,6 +2008,25 @@ DEVICE_MAPPING = {
                     "temperature_unit": UnitOfTemperature.CELSIUS,
                     "precision": PRECISION_HALVES,
                 }
+            },
+            Platform.NUMBER: {
+                "airoptimization_temperature": {
+                    "min": 16,
+                    "max": 30,
+                    "step": 0.5,
+                    "unit_of_measurement": UnitOfTemperature.CELSIUS,
+                    "command": _colmo_optimization_temperature,
+                    "condition": {"eq": ["airoptimization_unsupport", 0]},
+                },
+                "airoptimization_speed": {
+                    "min": 0,
+                    "max": 100,
+                    "step": 1,
+                    "unit_of_measurement": PERCENTAGE,
+                    "auto_value": 102,
+                    "command": _colmo_optimization_speed,
+                    "condition": {"eq": ["airoptimization_unsupport", 0]},
+                },
             },
             Platform.SENSOR: {
                 "mode": {

@@ -3694,6 +3694,12 @@
       }
     },
     "number": {
+      "airoptimization_temperature": {
+        "name": "一键优化温度"
+      },
+      "airoptimization_speed": {
+        "name": "一键优化风速（0 为自动）"
+      },
       "voice_level": {
         "name": "语音音量"
       },

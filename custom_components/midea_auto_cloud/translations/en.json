@@ -3349,6 +3349,12 @@
       }
     },
     "number": {
+      "airoptimization_temperature": {
+        "name": "Optimization temperature"
+      },
+      "airoptimization_speed": {
+        "name": "Optimization fan speed (0 = auto)"
+      },
       "voice_level": {
         "name": "Voice Level"
       },
