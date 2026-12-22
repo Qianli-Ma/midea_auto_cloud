@@ -1,4 +1,6 @@
 import json
+import logging
+from datetime import timedelta
 
 from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
@@ -9,7 +11,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import (
+    CoordinatorEntity,
+    DataUpdateCoordinator,
+    UpdateFailed,
+)
 
+from .const import DOMAIN
 from .midea_entity import MideaEntity
 from .platform_setup import async_setup_platform_entities
 
@@ -21,11 +29,20 @@ async def async_setup_entry(
     config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
+    rooms = {}
+
     def _per_device_hook(devs, coordinator, device, manufacturer, rationale, config):
         if coordinator and device:
             devs.append(
                 MideaDeviceStatusSensorEntity(coordinator, device, manufacturer, rationale)
             )
+
+            if config.get("ai_climate_room") and hasattr(coordinator._cloud, "query_ai_climate"):
+                account = hass.data[DOMAIN]["accounts"][config_entry.entry_id]
+                info = account["device_list"][device.device_id]
+                if info["room_id"] and info["room_name"]:
+                    key = (info["home_id"], info["room_id"])
+                    rooms[key] = (coordinator._cloud, info["room_name"])
 
     await async_setup_platform_entities(
         hass,
@@ -37,6 +54,43 @@ async def async_setup_entry(
         ),
         per_device_hook=_per_device_hook,
     )
+
+    # Multiple indoor units can belong to one Meiju room.
+    for (home_id, room_id), (cloud, name) in rooms.items():
+        entity = MeijuClimateRoom(hass, config_entry, cloud, home_id, room_id, name)
+        await entity.coordinator.async_refresh()
+        async_add_entities([entity])
+
+
+class MeijuClimateRoom(CoordinatorEntity, BinarySensorEntity):
+    """Report room-wide hosting without attributing it to a single indoor unit."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "ai_climate_room"
+    _attr_icon = "mdi:home-thermometer"
+
+    def __init__(self, hass, entry, cloud, home_id, room_id, name):
+        async def update() -> bool:
+            try:
+                return await cloud.query_ai_climate(home_id, room_id)
+            except ValueError as err:
+                raise UpdateFailed(str(err)) from err
+
+        self._attr_unique_id = f"{DOMAIN}_{home_id}_{room_id}_ai_climate"
+        self._attr_translation_placeholders = {"room": name}
+        coordinator = DataUpdateCoordinator(
+            hass,
+            logging.getLogger(__name__),
+            config_entry=entry,
+            name=f"Meiju AI climate ({name})",
+            update_method=update,
+            update_interval=timedelta(minutes=5),
+        )
+        super().__init__(coordinator)
+
+    @property
+    def is_on(self) -> bool | None:
+        return self.coordinator.data
 
 
 class MideaDeviceStatusSensorEntity(MideaEntity, BinarySensorEntity):

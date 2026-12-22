@@ -559,6 +559,9 @@ class MeijuCloud(MideaCloud):
                     for appliance in room.get("applianceList"):
                         device_info = {
                             "name": appliance.get("name"),
+                            "home_id": home_id,
+                            "room_id": room.get("roomId"),
+                            "room_name": room.get("name"),
                             "type": int(appliance.get("type"), 16),
                             "sn": self._security.aes_decrypt(appliance.get("sn")) if appliance.get("sn") else "",
                             "sn8": appliance.get("sn8", "00000000"),
@@ -699,6 +702,16 @@ class MeijuCloud(MideaCloud):
             except Exception:
                 traceback.print_exc()
         return None
+
+    async def query_ai_climate(self, home_id: int, room_id: str) -> bool:
+        """Meiju manages AI climate per room, including all enrolled appliances."""
+        status = await self._jykt_api_request(
+            "/jykt/rac-ai-air/room/robot/status",
+            {"homeGroupId": home_id, "roomId": room_id},
+        )
+        if status not in (0, 1):
+            raise ValueError("Invalid Meiju AI climate status")
+        return status == 1
 
     async def query_electricity(
         self,

@@ -203,6 +203,9 @@
       }
     },
     "binary_sensor": {
+      "ai_climate_room": {
+        "name": "{room} AI 气候管家"
+      },
       "device_status": {
         "name": "设备状态"
       },
